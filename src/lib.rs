@@ -7,3 +7,5 @@ mod bits;
 mod types;
 
 pub use types::{GeoPoint, Igeo7Error};
+
+mod isea;
