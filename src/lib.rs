@@ -4,3 +4,6 @@
 //! verified against the same `igeo7-spec` golden tables. float64 throughout.
 
 mod bits;
+mod types;
+
+pub use types::{GeoPoint, Igeo7Error};
