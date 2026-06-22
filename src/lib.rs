@@ -3,10 +3,4 @@
 //! A zero-runtime-dependency port of the canonical Python lib (igeo7 v0.3.0),
 //! verified against the same `igeo7-spec` golden tables. float64 throughout.
 
-#[cfg(test)]
-mod smoke_tests {
-    #[test]
-    fn smoke() {
-        assert_eq!(2 + 2, 4);
-    }
-}
+mod bits;
