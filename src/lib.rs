@@ -4,8 +4,13 @@
 //! verified against the same `igeo7-spec` golden tables. float64 throughout.
 
 mod bits;
+mod hex7;
+mod isea;
 mod types;
 
-pub use types::{GeoPoint, Igeo7Error};
+pub mod grid;
+pub mod zone;
 
-mod isea;
+pub use grid::{igeo7, Grid};
+pub use types::{GeoPoint, Igeo7Error};
+pub use zone::Zone;
