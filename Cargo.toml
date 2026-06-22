@@ -7,8 +7,19 @@ license = "MIT"
 description = "Canonical pure-Rust implementation of the IGEO7 / Z7 ISEA aperture-7 DGGS (zero runtime deps)"
 repository = "https://github.com/terraops-org/igeo7-rs"
 
+[lib]
+crate-type = ["cdylib", "rlib"]
+
 # ZERO runtime dependencies (pure std), mirroring the canonical Python lib.
 [dependencies]
+
+# Size-optimised release (for WASM): smallest binary.
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
 
 # Test-only: parse the vendored golden tables.
 [dev-dependencies]
