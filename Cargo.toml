@@ -1,0 +1,16 @@
+[package]
+name = "igeo7"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "MIT"
+description = "Canonical pure-Rust implementation of the IGEO7 / Z7 ISEA aperture-7 DGGS (zero runtime deps)"
+repository = "https://github.com/terraops-org/igeo7-rs"
+
+# ZERO runtime dependencies (pure std), mirroring the canonical Python lib.
+[dependencies]
+
+# Test-only: parse the vendored golden tables.
+[dev-dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

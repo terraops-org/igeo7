@@ -1,0 +1,2 @@
+Vendored from igeo7-spec/verify/tables (pydggal-derived ground truth).
+Provenance is inside each JSON ("provenance" block). Do not edit here.
