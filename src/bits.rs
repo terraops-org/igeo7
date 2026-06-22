@@ -73,15 +73,6 @@ pub fn get_parent(bits: u64) -> Option<u64> {
     }
 }
 
-/// 6 children for pentagons, 7 for hexagons.
-pub fn num_children(bits: u64) -> u8 {
-    if is_pentagon(bits) {
-        6
-    } else {
-        7
-    }
-}
-
 /// Structural validity: base 0-11, used digits 0-6, padding-beyond-resolution = 7.
 pub fn validate_cell(bits: u64) -> bool {
     if get_base_cell(bits) > 11 {
@@ -117,12 +108,6 @@ mod tests {
     fn pentagon_is_all_zero_path() {
         assert!(is_pentagon(steps_to_cell(0, &[0, 0, 0])));
         assert!(!is_pentagon(steps_to_cell(0, &[6, 4, 1])));
-    }
-
-    #[test]
-    fn children_count() {
-        assert_eq!(num_children(steps_to_cell(0, &[0, 0, 0])), 6); // pentagon
-        assert_eq!(num_children(steps_to_cell(0, &[6, 4, 1])), 7); // hexagon
     }
 
     #[test]

@@ -63,7 +63,6 @@ fn sdt_area() -> f64 { 6.0 * DEG2RAD }
 pub struct GridGeometry {
     pub authalic_cp: [[f64; 6]; 2], // [0] = geodetic->authalic, [1] = authalic->geodetic
     pub ico_vertices: Vec<V3>,      // 12
-    pub vertices_geo: Vec<V2>,      // 12 [lat, lon] radians
     pub face_centroids: Vec<V3>,    // 20
     pub ico3rd_centroids: Vec<[V3; 3]>,
     pub ico6th_centroids: Vec<[[V3; 2]; 3]>,
@@ -144,7 +143,7 @@ fn geo_to_dggal_cart(lat: f64, lon: f64) -> V3 {
     [lon.sin() * clat, -lat.sin(), -lon.cos() * clat]
 }
 
-fn compute_vertices(orientation_lat_rad: f64, orientation_lon_rad: f64) -> (Vec<V3>, Vec<V2>) {
+fn compute_vertices(orientation_lat_rad: f64, orientation_lon_rad: f64) -> Vec<V3> {
     let t = 0.5_f64.atan();
     let sin_t = t.sin();
     let cos_t = t.cos();
@@ -162,8 +161,7 @@ fn compute_vertices(orientation_lat_rad: f64, orientation_lon_rad: f64) -> (Vec<
     for v in verts.iter_mut() {
         *v = quaternion_rotate(q, *v);
     }
-    let geo: Vec<V2> = verts.iter().map(|v| dggal_to_geo(v[0], v[1], v[2])).collect();
-    (verts, geo)
+    verts
 }
 
 fn sqrt_one_minus_dot_over2(a: V3, b: V3) -> f64 {
@@ -227,8 +225,7 @@ pub fn build_geometry(orientation_lat_deg: f64, orientation_lon_deg: f64) -> Gri
         precompute_coefficients(WGS84_A, WGS84_B, &CPHIXI),
     ];
 
-    let (ico_vertices, vertices_geo) =
-        compute_vertices(orientation_lat_deg * DEG2RAD, orientation_lon_deg * DEG2RAD);
+    let ico_vertices = compute_vertices(orientation_lat_deg * DEG2RAD, orientation_lon_deg * DEG2RAD);
 
     let mut face_centroids: Vec<V3> = Vec::with_capacity(20);
     for f in 0..20 {
@@ -291,7 +288,6 @@ pub fn build_geometry(orientation_lat_deg: f64, orientation_lon_deg: f64) -> Gri
     GridGeometry {
         authalic_cp,
         ico_vertices,
-        vertices_geo,
         face_centroids,
         ico3rd_centroids,
         ico6th_centroids,
