@@ -1,0 +1,15 @@
+[package]
+name = "igeo7-z7-wasm"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "MIT"
+description = "Browser WASM bindings (wasm-bindgen) for the IGEO7 / Z7 DGGS"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+igeo7 = { path = ".." }
+wasm-bindgen = "0.2"

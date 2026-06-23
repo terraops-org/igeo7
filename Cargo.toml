@@ -24,3 +24,6 @@ strip = true
 # Test-only: parse the vendored golden tables.
 [dev-dependencies]
 serde_json = "1"
+
+[workspace]
+members = ["igeo7-z7-wasm"]
