@@ -67,6 +67,18 @@ const viewer = new Cesium.Viewer("cesium", {
 
 window.viewer = viewer; // debug handle
 
+// Higher-res star backdrop (Solar System Scope 8k Milky Way, CC-BY 4.0) — 6 cube faces.
+viewer.scene.skyBox = new Cesium.SkyBox({
+  sources: {
+    positiveX: "/assets/skybox/px.jpg",
+    negativeX: "/assets/skybox/nx.jpg",
+    positiveY: "/assets/skybox/py.jpg",
+    negativeY: "/assets/skybox/ny.jpg",
+    positiveZ: "/assets/skybox/pz.jpg",
+    negativeZ: "/assets/skybox/nz.jpg",
+  },
+});
+
 // Edges live as polylines in CustomDataSources; fills are a triangle-fan Primitive.
 const cellsDS = new Cesium.CustomDataSource("cellEdges");
 const hlDS = new Cesium.CustomDataSource("hlEdges");

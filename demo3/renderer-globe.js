@@ -75,6 +75,18 @@ export function createGlobeRenderer(containerId) {
     sceneModePicker: false, navigationHelpButton: false, homeButton: false, fullscreenButton: false,
   });
 
+  // Higher-res star backdrop (Solar System Scope 8k Milky Way, CC-BY 4.0).
+  viewer.scene.skyBox = new Cesium.SkyBox({
+    sources: {
+      positiveX: "/assets/skybox/px.jpg",
+      negativeX: "/assets/skybox/nx.jpg",
+      positiveY: "/assets/skybox/py.jpg",
+      negativeY: "/assets/skybox/ny.jpg",
+      positiveZ: "/assets/skybox/pz.jpg",
+      negativeZ: "/assets/skybox/nz.jpg",
+    },
+  });
+
   const cellsDS = new Cesium.CustomDataSource("cells");
   const selDS = new Cesium.CustomDataSource("sel");
   viewer.dataSources.add(cellsDS);
