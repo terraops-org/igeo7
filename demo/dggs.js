@@ -15,9 +15,16 @@ export async function initDggs() {
 function cellRing(id, antimeridianShift) {
   const v = wasm.vertices(id);
   const n = v.length / 2;
-  if (n < 3) return null;
   const pts = [];
-  for (let i = 0; i < n; i++) pts.push([v[2 * i + 1], v[2 * i]]); // [lon,lat]
+  for (let i = 0; i < n; i++) {
+    const lat = v[2 * i];
+    const lon = v[2 * i + 1];
+    // Drop degenerate (0,0) placeholder vertices the engine emits for a few cells
+    // (a real cell vertex never lands exactly on Null Island). See KNOWN-ISSUES.
+    if ((lat === 0 && lon === 0) || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    pts.push([lon, lat]);
+  }
+  if (pts.length < 3) return null;
   if (antimeridianShift) {
     const lons = pts.map((p) => p[0]);
     if (Math.max(...lons) - Math.min(...lons) > 180) {

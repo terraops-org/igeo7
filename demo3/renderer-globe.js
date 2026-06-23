@@ -85,6 +85,8 @@ export function createGlobeRenderer(containerId) {
     },
   });
 
+  window.globeViewer = viewer; // debug handle
+
   const cellsDS = new Cesium.CustomDataSource("cells");
   const selDS = new Cesium.CustomDataSource("sel");
   viewer.dataSources.add(cellsDS);
