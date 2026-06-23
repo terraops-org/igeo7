@@ -172,8 +172,13 @@ function clearHighlight() {
 const cellStyle = (id) => (isPentagon(id) ? PENT : HEX);
 const hlStyle = () => HL;
 
+function showReadout(mode, res, cells, km) {
+  const f = (k, v, cls = "") => `<span class="telem"><span class="telem-k">${k}</span><span class="telem-v ${cls}">${v}</span></span>`;
+  document.getElementById("readout").innerHTML =
+    `<span class="live"></span>` + f("mode", mode, "mode") + f("res", res) + f("cells", cells) + f("alt", km + " km");
+}
+
 function doRender() {
-  const readout = document.getElementById("readout");
   const h = viewer.camera.positionCartographic.height;
   let res = resForHeight(h);
   const rect = viewer.camera.computeViewRectangle();
@@ -184,7 +189,7 @@ function doRender() {
     if (global) {
       ids = globalCellIds(res);
       while (ids.length > CELL_CAP && res > 0) ids = globalCellIds(--res);
-      readout.textContent = `global · res ${res} · ${ids.length} cells · ${Math.round(h / 1000)} km`;
+      showReadout("global", res, ids.length, Math.round(h / 1000));
     } else {
       const d = Cesium.Math.toDegrees;
       const minLat = Math.max(-85, d(rect.south));
@@ -192,13 +197,14 @@ function doRender() {
       res = Math.max(1, res);
       ids = bboxCellIds(minLat, d(rect.west), maxLat, d(rect.east), res);
       while (ids.length > CELL_CAP && res > 1) ids = bboxCellIds(minLat, d(rect.west), maxLat, d(rect.east), --res);
-      readout.textContent = `view · res ${res} · ${ids.length} cells · ${Math.round(h / 1000)} km`;
+      showReadout("view", res, ids.length, Math.round(h / 1000));
     }
     setLayer("cells", ids, stepsForRes(res), CELL_HEIGHT, cellStyle);
     clearHighlight();
   } catch (e) {
     setLayer("cells", [], 1, CELL_HEIGHT, cellStyle);
-    readout.textContent = "no cells here (" + e.message + ")";
+    document.getElementById("readout").innerHTML =
+      `<span class="live"></span><span class="telem"><span class="telem-k">status</span><span class="telem-v">zoom in for cells</span></span>`;
   }
 }
 
@@ -226,7 +232,12 @@ viewer.screenSpaceEventHandler.setInputAction((movement) => {
     const meta = cellInfo(id);
     const nb = neighborsOf(id);
     info.style.display = "block";
-    info.innerHTML = `<b>Z7 ${id}</b><br>res ${meta.resolution}${meta.pentagon ? " · pentagon" : ""}<br>${nb.length} neighbours`;
+    info.innerHTML =
+      `<div class="eyebrow">Cell</div>` +
+      `<div class="z7id">${id}</div>` +
+      `<div class="row"><span class="k">Resolution</span><span class="v">${meta.resolution}</span></div>` +
+      `<div class="row"><span class="k">Type</span><span class="v type ${meta.pentagon ? "pent" : "hex"}">${meta.pentagon ? "Pentagon" : "Hexagon"}</span></div>` +
+      `<div class="row"><span class="k">Neighbours</span><span class="v">${nb.length}</span></div>`;
     setLayer("hl", nb, stepsForRes(meta.resolution), HL_HEIGHT, hlStyle);
   } else {
     info.style.display = "none";
