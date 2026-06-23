@@ -18,4 +18,12 @@ const cells = w.cellsInBbox(38.5, -9.6, 39.0, -9.0, 7);
 console.log("cellsInBbox(Lisbon box, res7) =", cells.length, "cells");
 if (cells.length === 0) throw new Error("cellsInBbox returned no cells");
 
+const base = w.cellsAtRes(0);
+console.log("cellsAtRes(0) =", base.length, "cells; all pentagons:", base.every((id) => w.isPentagon(id)));
+if (base.length !== 12) throw new Error(`expected 12 base cells, got ${base.length}`);
+if (!base.every((id) => w.isPentagon(id))) throw new Error("res-0 base cells should all be pentagons");
+const r1 = w.cellsAtRes(1);
+console.log("cellsAtRes(1) =", r1.length, "cells (expect 72)");
+if (r1.length !== 72) throw new Error(`expected 72 res-1 cells, got ${r1.length}`);
+
 console.log("SMOKE OK");

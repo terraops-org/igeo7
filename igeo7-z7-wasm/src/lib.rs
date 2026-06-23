@@ -61,6 +61,26 @@ pub fn is_pentagon(id: &str) -> Result<bool, JsError> {
     Ok(zone(id)?.is_pentagon())
 }
 
+/// Every cell on the globe at `res`: the 12 icosahedron base cells (all pentagons
+/// at res 0) descended `res` times via `children` (pentagon-omit handled). Used for
+/// the global coarse-grid cover that `cells_in_bbox` cannot produce (no antimeridian
+/// / pole support).
+#[wasm_bindgen(js_name = cellsAtRes)]
+pub fn cells_at_res(res: u8) -> Result<Vec<String>, JsError> {
+    let mut level: Vec<Zone> = (0u8..12)
+        .map(|b| Zone::from_text(&format!("{b:02}")))
+        .collect::<Result<_, _>>()
+        .map_err(|e| JsError::new(&e.to_string()))?;
+    for _ in 0..res {
+        let mut next = Vec::with_capacity(level.len() * 7);
+        for z in &level {
+            next.extend(z.children());
+        }
+        level = next;
+    }
+    Ok(level.into_iter().map(|z| z.text_id()).collect())
+}
+
 #[wasm_bindgen(js_name = cellsInBbox)]
 pub fn cells_in_bbox(
     min_lat: f64,

@@ -45,6 +45,11 @@ export function cellsGeoJSON(minLat, minLon, maxLat, maxLon, res) {
   return cellsGeoJSONFromIds(wasm.cellsInBbox(minLat, minLon, maxLat, maxLon, res));
 }
 
+// Global cover: every cell on the globe at `res` (res 0 = 12 pentagons).
+export function globalCellIds(res) {
+  return wasm.cellsAtRes(res);
+}
+
 export function neighborsOf(id) {
   return wasm.neighbors(id);
 }

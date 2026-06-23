@@ -13,11 +13,17 @@
         padding: 4px 8px; font: 12px monospace; border-radius: 4px;
         box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
       }
+      #proj {
+        position: absolute; top: 8px; right: 8px; z-index: 1; cursor: pointer;
+        padding: 6px 10px; font: 13px sans-serif; border: 0; border-radius: 4px;
+        background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      }
     </style>
   </head>
   <body>
     <div id="map"></div>
     <div id="readout">loading…</div>
+    <button id="proj">🌐 Globe</button>
     <script type="module" src="./main.js"></script>
   </body>
 </html>
