@@ -1,4 +1,4 @@
-import { initDggs, globalCellIds, bboxCellIds, cellsGeoJSONFromIds, neighborsOf, cellInfo } from "../demo/dggs.js";
+import { initDggs, globalCellIds, bboxCellIds, cellsGeoJSONFromIds, neighborsOf, cellInfo, isPentagon } from "../demo/dggs.js";
 
 const RES_MAX = 9;
 const CELL_CAP = 4000;
@@ -10,34 +10,34 @@ function resForHeight(h) {
   return Math.max(0, Math.min(RES_MAX, r));
 }
 
-const CELL_FILL = Cesium.Color.fromCssColorString("#3b82f6").withAlpha(0.35);
-const CELL_LINE = Cesium.Color.fromCssColorString("#60a5fa");
-const HL_FILL = Cesium.Color.fromCssColorString("#f97316").withAlpha(0.55);
-const HL_LINE = Cesium.Color.fromCssColorString("#fdba74");
+// Pentagons (the 12 special ISEA cells) stand out: orange, thick edge.
+// Hexagons: cool blue, thin edge. Highlighted neighbours: yellow.
+const PENT = { fill: Cesium.Color.fromCssColorString("#f97316").withAlpha(0.35), line: Cesium.Color.fromCssColorString("#fb923c"), width: 4 };
+const HEX = { fill: Cesium.Color.fromCssColorString("#3b82f6").withAlpha(0.12), line: Cesium.Color.fromCssColorString("#93c5fd"), width: 1.5 };
+const HL = { fill: Cesium.Color.fromCssColorString("#facc15").withAlpha(0.45), line: Cesium.Color.fromCssColorString("#fde047"), width: 4 };
 
-// Float the grid a touch above the ellipsoid (no terrain in this demo) so polygons
-// win the depth test against the globe surface instead of z-fighting and vanishing.
-// perPositionHeight:false keeps them tessellated along the curve at constant height.
+// Float the grid above the ellipsoid (no terrain) so it wins the depth test instead
+// of z-fighting and vanishing. perPositionHeight:false keeps polygons on the curve.
 const CELL_HEIGHT = 3000;
 const HL_HEIGHT = 6000;
 
-// Big low-res cells have ~180°-long edges that Cesium can't triangulate as a bare
-// 5/6-gon. Interpolate points along each edge so the polygon fills and follows the
-// curve. Steps scale down with resolution (small cells need few; the cell cap keeps
-// the total bounded).
 function stepsForRes(res) {
   return res <= 1 ? 24 : res <= 3 ? 8 : 3;
 }
 
-// ring: closed [[lon,lat],...] -> flat [lon,lat,...] (open) with each edge densified.
-function densifyFlat(ring, steps) {
+// Densify a closed [lon,lat] ring along GEODESICS (great circles) -> open flat
+// [lon,lat,...]. Geodesic (not lon/lat-linear) edges arc correctly over the poles
+// (filling the polar cap) and take the short way across the antimeridian.
+const toDeg = Cesium.Math.toDegrees;
+function densifyGeodesic(ring, steps) {
   const flat = [];
   for (let i = 0; i < ring.length - 1; i++) {
-    const a = ring[i];
-    const b = ring[i + 1];
+    const ga = Cesium.Cartographic.fromDegrees(ring[i][0], ring[i][1]);
+    const gb = Cesium.Cartographic.fromDegrees(ring[i + 1][0], ring[i + 1][1]);
+    const geo = new Cesium.EllipsoidGeodesic(ga, gb);
     for (let s = 0; s < steps; s++) {
-      const t = s / steps;
-      flat.push(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t);
+      const c = geo.interpolateUsingFraction(s / steps);
+      flat.push(toDeg(c.longitude), toDeg(c.latitude));
     }
   }
   return flat;
@@ -62,32 +62,47 @@ const viewer = new Cesium.Viewer("cesium", {
 
 window.viewer = viewer; // debug handle
 
-// Direct polygon entities (a CustomDataSource) render reliably on both real GPUs and
-// software WebGL — unlike GeoJsonDataSource polygons on this path, which didn't draw.
+// Direct polygon+polyline entities (CustomDataSource) render reliably on real GPUs and
+// software WebGL — unlike GeoJsonDataSource polygons on this path.
 const cellsDS = new Cesium.CustomDataSource("cells");
 const hlDS = new Cesium.CustomDataSource("hl");
 viewer.dataSources.add(cellsDS);
 viewer.dataSources.add(hlDS);
 
-// Replace the contents of `target` with one densified polygon entity per cell id.
-function buildCells(target, ids, steps, fill, line, height) {
+// Replace `target` with a fill polygon + a thick boundary polyline per cell id.
+function buildCells(target, ids, steps, height, styleFor) {
   target.entities.removeAll();
   const fc = cellsGeoJSONFromIds(ids, { antimeridianShift: false });
   for (const f of fc.features) {
-    const flat = densifyFlat(f.geometry.coordinates[0], steps);
+    const st = styleFor(f.id);
+    const flat = densifyGeodesic(f.geometry.coordinates[0], steps);
     target.entities.add({
       properties: { id: f.id },
       polygon: {
         hierarchy: Cesium.Cartesian3.fromDegreesArray(flat),
-        material: fill,
+        material: st.fill,
         height,
         perPositionHeight: false,
-        outline: true,
-        outlineColor: line,
+        arcType: Cesium.ArcType.GEODESIC,
+      },
+    });
+    const loop = [];
+    for (let i = 0; i < flat.length; i += 2) loop.push(flat[i], flat[i + 1], height);
+    loop.push(flat[0], flat[1], height); // close the ring
+    target.entities.add({
+      properties: { id: f.id },
+      polyline: {
+        positions: Cesium.Cartesian3.fromDegreesArrayHeights(loop),
+        width: st.width,
+        material: st.line,
+        arcType: Cesium.ArcType.GEODESIC,
       },
     });
   }
 }
+
+const cellStyle = (id) => (isPentagon(id) ? PENT : HEX);
+const hlStyle = () => HL;
 
 function doRender() {
   const readout = document.getElementById("readout");
@@ -111,7 +126,7 @@ function doRender() {
       while (ids.length > CELL_CAP && res > 1) ids = bboxCellIds(minLat, d(rect.west), maxLat, d(rect.east), --res);
       readout.textContent = `view · res ${res} · ${ids.length} cells · ${Math.round(h / 1000)} km`;
     }
-    buildCells(cellsDS, ids, stepsForRes(res), CELL_FILL, CELL_LINE, CELL_HEIGHT);
+    buildCells(cellsDS, ids, stepsForRes(res), CELL_HEIGHT, cellStyle);
     hlDS.entities.removeAll();
   } catch (e) {
     cellsDS.entities.removeAll();
@@ -128,7 +143,7 @@ function scheduleRender() {
 viewer.camera.moveEnd.addEventListener(scheduleRender);
 doRender(); // initial (whole globe -> res 0 pentagons)
 
-// Click-inspect: pick a cell entity, show its info, highlight its neighbours.
+// Click-inspect: pick a cell, show its info, highlight its neighbours.
 viewer.screenSpaceEventHandler.setInputAction((movement) => {
   const picked = viewer.scene.pick(movement.position);
   const info = document.getElementById("info");
@@ -138,7 +153,7 @@ viewer.screenSpaceEventHandler.setInputAction((movement) => {
     const nb = neighborsOf(id);
     info.style.display = "block";
     info.innerHTML = `<b>Z7 ${id}</b><br>res ${meta.resolution}${meta.pentagon ? " · pentagon" : ""}<br>${nb.length} neighbours`;
-    buildCells(hlDS, nb, stepsForRes(meta.resolution), HL_FILL, HL_LINE, HL_HEIGHT);
+    buildCells(hlDS, nb, stepsForRes(meta.resolution), HL_HEIGHT, hlStyle);
   } else {
     info.style.display = "none";
     hlDS.entities.removeAll();

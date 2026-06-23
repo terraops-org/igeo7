@@ -62,6 +62,10 @@ export function neighborsOf(id) {
   return wasm.neighbors(id);
 }
 
+export function isPentagon(id) {
+  return wasm.isPentagon(id);
+}
+
 export function cellInfo(id) {
   return { id, resolution: wasm.resolution(id), pentagon: wasm.isPentagon(id) };
 }
