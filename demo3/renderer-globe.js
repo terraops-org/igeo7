@@ -68,9 +68,7 @@ export function createGlobeRenderer(containerId) {
   let visible = false;
 
   const viewer = new Cesium.Viewer(containerId, {
-    baseLayer: Cesium.ImageryLayer.fromProviderAsync(
-      Cesium.TileMapServiceImageryProvider.fromUrl(Cesium.buildModuleUrl("Assets/Textures/NaturalEarthII")),
-    ),
+    baseLayer: Cesium.ImageryLayer.fromProviderAsync(Cesium.SingleTileImageryProvider.fromUrl("/assets/earth/day.jpg")),
     baseLayerPicker: false, geocoder: false, timeline: false, animation: false, infoBox: false,
     sceneModePicker: false, navigationHelpButton: false, homeButton: false, fullscreenButton: false,
   });

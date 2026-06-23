@@ -51,9 +51,7 @@ function densifyGeodesic(ring, steps) {
 await initDggs();
 
 const viewer = new Cesium.Viewer("cesium", {
-  baseLayer: Cesium.ImageryLayer.fromProviderAsync(
-    Cesium.TileMapServiceImageryProvider.fromUrl(Cesium.buildModuleUrl("Assets/Textures/NaturalEarthII")),
-  ),
+  baseLayer: Cesium.ImageryLayer.fromProviderAsync(Cesium.SingleTileImageryProvider.fromUrl("/assets/earth/day.jpg")),
   baseLayerPicker: false,
   geocoder: false,
   timeline: false,
