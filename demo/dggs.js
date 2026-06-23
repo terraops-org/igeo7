@@ -72,6 +72,11 @@ export function centroidOf(id) {
   return [c[0], c[1]];
 }
 
+// lat/lon (degrees) + resolution -> Z7 text id of the containing cell.
+export function zoneFromGeo(lat, lon, res) {
+  return wasm.zoneFromGeo(lat, lon, res);
+}
+
 export function cellInfo(id) {
   return { id, resolution: wasm.resolution(id), pentagon: wasm.isPentagon(id) };
 }

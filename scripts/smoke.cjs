@@ -26,4 +26,8 @@ const r1 = w.cellsAtRes(1);
 console.log("cellsAtRes(1) =", r1.length, "cells (expect 72)");
 if (r1.length !== 72) throw new Error(`expected 72 res-1 cells, got ${r1.length}`);
 
+const lis = w.zoneFromGeo(38.7223, -9.1393, 5);
+console.log("zoneFromGeo round-trip:", lis);
+if (lis !== id) throw new Error(`zoneFromGeo res5 Lisbon should equal anchor, got ${lis}`);
+
 console.log("SMOKE OK");
