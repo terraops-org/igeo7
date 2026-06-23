@@ -1,23 +1,29 @@
-import { initDggs, globalCellIds, bboxCellIds, cellsGeoJSONFromIds, neighborsOf, cellInfo, isPentagon } from "../demo/dggs.js";
+import {
+  initDggs,
+  globalCellIds,
+  bboxCellIds,
+  cellsGeoJSONFromIds,
+  neighborsOf,
+  cellInfo,
+  isPentagon,
+  centroidOf,
+} from "../demo/dggs.js";
 
 const RES_MAX = 9;
 const CELL_CAP = 4000;
 
 // Camera height (m above ellipsoid) -> resolution. ~1.6e7 m ≈ whole globe.
-// Logarithmic; tune the 1.2 factor live in the browser.
 function resForHeight(h) {
   const r = Math.round(Math.log2(1.6e7 / Math.max(h, 1)) * 1.2);
   return Math.max(0, Math.min(RES_MAX, r));
 }
 
-// Pentagons (the 12 special ISEA cells) stand out: orange, thick edge.
-// Hexagons: cool blue, thin edge. Highlighted neighbours: yellow.
-const PENT = { fill: Cesium.Color.fromCssColorString("#f97316").withAlpha(0.35), line: Cesium.Color.fromCssColorString("#fb923c"), width: 4 };
-const HEX = { fill: Cesium.Color.fromCssColorString("#3b82f6").withAlpha(0.12), line: Cesium.Color.fromCssColorString("#93c5fd"), width: 1.5 };
-const HL = { fill: Cesium.Color.fromCssColorString("#facc15").withAlpha(0.45), line: Cesium.Color.fromCssColorString("#fde047"), width: 4 };
+// Pentagons (the 12 special ISEA cells): orange, thick edge. Hexagons: blue, thin.
+// Highlighted neighbours: yellow.
+const PENT = { fill: Cesium.Color.fromCssColorString("#f97316").withAlpha(0.4), line: Cesium.Color.fromCssColorString("#fb923c"), width: 4 };
+const HEX = { fill: Cesium.Color.fromCssColorString("#3b82f6").withAlpha(0.14), line: Cesium.Color.fromCssColorString("#93c5fd"), width: 1.5 };
+const HL = { fill: Cesium.Color.fromCssColorString("#facc15").withAlpha(0.5), line: Cesium.Color.fromCssColorString("#fde047"), width: 4 };
 
-// Float the grid above the ellipsoid (no terrain) so it wins the depth test instead
-// of z-fighting and vanishing. perPositionHeight:false keeps polygons on the curve.
 const CELL_HEIGHT = 3000;
 const HL_HEIGHT = 6000;
 
@@ -25,9 +31,8 @@ function stepsForRes(res) {
   return res <= 1 ? 24 : res <= 3 ? 8 : 3;
 }
 
-// Densify a closed [lon,lat] ring along GEODESICS (great circles) -> open flat
-// [lon,lat,...]. Geodesic (not lon/lat-linear) edges arc correctly over the poles
-// (filling the polar cap) and take the short way across the antimeridian.
+// Densify a closed [lon,lat] ring along GEODESICS -> open flat [lon,lat,...]. Geodesic
+// edges arc over the poles and take the short way across the antimeridian.
 const toDeg = Cesium.Math.toDegrees;
 function densifyGeodesic(ring, steps) {
   const flat = [];
@@ -62,34 +67,75 @@ const viewer = new Cesium.Viewer("cesium", {
 
 window.viewer = viewer; // debug handle
 
-// Direct polygon+polyline entities (CustomDataSource) render reliably on real GPUs and
-// software WebGL — unlike GeoJsonDataSource polygons on this path.
-const cellsDS = new Cesium.CustomDataSource("cells");
-const hlDS = new Cesium.CustomDataSource("hl");
+// Edges live as polylines in CustomDataSources; fills are a triangle-fan Primitive.
+const cellsDS = new Cesium.CustomDataSource("cellEdges");
+const hlDS = new Cesium.CustomDataSource("hlEdges");
 viewer.dataSources.add(cellsDS);
 viewer.dataSources.add(hlDS);
+let cellsPrim = null;
+let hlPrim = null;
 
-// Replace `target` with a fill polygon + a thick boundary polyline per cell id.
-function buildCells(target, ids, steps, height, styleFor) {
-  target.entities.removeAll();
+// A triangle fan from the cell centroid to its densified boundary, built in 3D
+// Cartesian space so there is NO lon/lat pole singularity — fills polar cells cleanly.
+function fanInstance(id, flat, height, color) {
+  const n = flat.length / 2;
+  const c = centroidOf(id); // [lat, lon]
+  const pos = [];
+  const cc = Cesium.Cartesian3.fromDegrees(c[1], c[0], height);
+  pos.push(cc.x, cc.y, cc.z);
+  for (let i = 0; i < n; i++) {
+    const p = Cesium.Cartesian3.fromDegrees(flat[2 * i], flat[2 * i + 1], height);
+    pos.push(p.x, p.y, p.z);
+  }
+  // Wind every triangle outward (away from the globe centre) so none are back-face
+  // culled — the cell ring direction varies, which otherwise drops e.g. the N pole.
+  const c0 = new Cesium.Cartesian3(pos[0], pos[1], pos[2]);
+  const p1 = new Cesium.Cartesian3(pos[3], pos[4], pos[5]);
+  const p2 = new Cesium.Cartesian3(pos[6], pos[7], pos[8]);
+  const e1 = Cesium.Cartesian3.subtract(p1, c0, new Cesium.Cartesian3());
+  const e2 = Cesium.Cartesian3.subtract(p2, c0, new Cesium.Cartesian3());
+  const nrm = Cesium.Cartesian3.cross(e1, e2, new Cesium.Cartesian3());
+  const outward = Cesium.Cartesian3.dot(nrm, c0) > 0;
+  const indices = [];
+  for (let i = 0; i < n; i++) {
+    const a = 1 + i;
+    const b = 1 + ((i + 1) % n);
+    if (outward) indices.push(0, a, b);
+    else indices.push(0, b, a);
+  }
+  const geometry = new Cesium.Geometry({
+    attributes: {
+      position: new Cesium.GeometryAttribute({
+        componentDatatype: Cesium.ComponentDatatype.DOUBLE,
+        componentsPerAttribute: 3,
+        values: new Float64Array(pos),
+      }),
+    },
+    indices: new Uint16Array(indices),
+    primitiveType: Cesium.PrimitiveType.TRIANGLES,
+    boundingSphere: Cesium.BoundingSphere.fromVertices(pos),
+  });
+  return new Cesium.GeometryInstance({
+    geometry,
+    attributes: { color: Cesium.ColorGeometryInstanceAttribute.fromColor(color) },
+    id,
+  });
+}
+
+// Rebuild a layer: fan-fill Primitive + boundary polylines for the given cells.
+function setLayer(which, ids, steps, height, styleFor) {
+  const ds = which === "hl" ? hlDS : cellsDS;
+  ds.entities.removeAll();
   const fc = cellsGeoJSONFromIds(ids, { antimeridianShift: false });
+  const instances = [];
   for (const f of fc.features) {
     const st = styleFor(f.id);
     const flat = densifyGeodesic(f.geometry.coordinates[0], steps);
-    target.entities.add({
-      properties: { id: f.id },
-      polygon: {
-        hierarchy: Cesium.Cartesian3.fromDegreesArray(flat),
-        material: st.fill,
-        height,
-        perPositionHeight: false,
-        arcType: Cesium.ArcType.GEODESIC,
-      },
-    });
+    instances.push(fanInstance(f.id, flat, height, st.fill));
     const loop = [];
     for (let i = 0; i < flat.length; i += 2) loop.push(flat[i], flat[i + 1], height);
-    loop.push(flat[0], flat[1], height); // close the ring
-    target.entities.add({
+    loop.push(flat[0], flat[1], height); // close
+    ds.entities.add({
       properties: { id: f.id },
       polyline: {
         positions: Cesium.Cartesian3.fromDegreesArrayHeights(loop),
@@ -98,6 +144,28 @@ function buildCells(target, ids, steps, height, styleFor) {
         arcType: Cesium.ArcType.GEODESIC,
       },
     });
+  }
+  const prev = which === "hl" ? hlPrim : cellsPrim;
+  if (prev) viewer.scene.primitives.remove(prev);
+  let next = null;
+  if (instances.length) {
+    next = viewer.scene.primitives.add(
+      new Cesium.Primitive({
+        geometryInstances: instances,
+        appearance: new Cesium.PerInstanceColorAppearance({ flat: true, translucent: true }),
+        asynchronous: false,
+      }),
+    );
+  }
+  if (which === "hl") hlPrim = next;
+  else cellsPrim = next;
+}
+
+function clearHighlight() {
+  hlDS.entities.removeAll();
+  if (hlPrim) {
+    viewer.scene.primitives.remove(hlPrim);
+    hlPrim = null;
   }
 }
 
@@ -126,10 +194,10 @@ function doRender() {
       while (ids.length > CELL_CAP && res > 1) ids = bboxCellIds(minLat, d(rect.west), maxLat, d(rect.east), --res);
       readout.textContent = `view · res ${res} · ${ids.length} cells · ${Math.round(h / 1000)} km`;
     }
-    buildCells(cellsDS, ids, stepsForRes(res), CELL_HEIGHT, cellStyle);
-    hlDS.entities.removeAll();
+    setLayer("cells", ids, stepsForRes(res), CELL_HEIGHT, cellStyle);
+    clearHighlight();
   } catch (e) {
-    cellsDS.entities.removeAll();
+    setLayer("cells", [], 1, CELL_HEIGHT, cellStyle);
     readout.textContent = "no cells here (" + e.message + ")";
   }
 }
@@ -143,19 +211,25 @@ function scheduleRender() {
 viewer.camera.moveEnd.addEventListener(scheduleRender);
 doRender(); // initial (whole globe -> res 0 pentagons)
 
-// Click-inspect: pick a cell, show its info, highlight its neighbours.
+// Click-inspect.
+function idOfPick(picked) {
+  if (!Cesium.defined(picked) || !picked.id) return null;
+  if (typeof picked.id === "string") return picked.id; // fan-fill primitive instance
+  if (picked.id.properties && picked.id.properties.id) return picked.id.properties.id.getValue(); // polyline entity
+  return null;
+}
+
 viewer.screenSpaceEventHandler.setInputAction((movement) => {
-  const picked = viewer.scene.pick(movement.position);
+  const id = idOfPick(viewer.scene.pick(movement.position));
   const info = document.getElementById("info");
-  if (Cesium.defined(picked) && picked.id && picked.id.properties && picked.id.properties.id) {
-    const id = picked.id.properties.id.getValue();
+  if (id) {
     const meta = cellInfo(id);
     const nb = neighborsOf(id);
     info.style.display = "block";
     info.innerHTML = `<b>Z7 ${id}</b><br>res ${meta.resolution}${meta.pentagon ? " · pentagon" : ""}<br>${nb.length} neighbours`;
-    buildCells(hlDS, nb, stepsForRes(meta.resolution), HL_HEIGHT, hlStyle);
+    setLayer("hl", nb, stepsForRes(meta.resolution), HL_HEIGHT, hlStyle);
   } else {
     info.style.display = "none";
-    hlDS.entities.removeAll();
+    clearHighlight();
   }
 }, Cesium.ScreenSpaceEventType.LEFT_CLICK);

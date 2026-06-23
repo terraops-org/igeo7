@@ -66,6 +66,12 @@ export function isPentagon(id) {
   return wasm.isPentagon(id);
 }
 
+// [lat, lon] of the cell centroid.
+export function centroidOf(id) {
+  const c = wasm.centroid(id);
+  return [c[0], c[1]];
+}
+
 export function cellInfo(id) {
   return { id, resolution: wasm.resolution(id), pentagon: wasm.isPentagon(id) };
 }
