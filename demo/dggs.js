@@ -1,0 +1,54 @@
+// The single seam to the IGEO7/Z7 WASM engine. Swapping engines = editing this file only.
+import init, * as wasm from "../igeo7-z7-wasm/pkg/igeo7_z7_wasm.js";
+
+let ready = false;
+export async function initDggs() {
+  if (!ready) {
+    await init();
+    ready = true;
+  }
+}
+
+// wasm.vertices(id) -> Float64Array [lat,lon,...]; return a closed [lon,lat] ring
+// (GeoJSON order), antimeridian-normalised. null if degenerate.
+function cellRing(id) {
+  const v = wasm.vertices(id);
+  const n = v.length / 2;
+  if (n < 3) return null;
+  const pts = [];
+  for (let i = 0; i < n; i++) pts.push([v[2 * i + 1], v[2 * i]]); // [lon,lat]
+  const lons = pts.map((p) => p[0]);
+  if (Math.max(...lons) - Math.min(...lons) > 180) {
+    for (const p of pts) if (p[0] < 0) p[0] += 360; // keep ring contiguous across ±180
+  }
+  pts.push([pts[0][0], pts[0][1]]); // close ring
+  return pts;
+}
+
+export function cellsGeoJSONFromIds(ids) {
+  const features = [];
+  for (const id of ids) {
+    const ring = cellRing(id);
+    if (ring) {
+      features.push({
+        type: "Feature",
+        id,
+        properties: { id },
+        geometry: { type: "Polygon", coordinates: [ring] },
+      });
+    }
+  }
+  return { type: "FeatureCollection", features };
+}
+
+export function cellsGeoJSON(minLat, minLon, maxLat, maxLon, res) {
+  return cellsGeoJSONFromIds(wasm.cellsInBbox(minLat, minLon, maxLat, maxLon, res));
+}
+
+export function neighborsOf(id) {
+  return wasm.neighbors(id);
+}
+
+export function cellInfo(id) {
+  return { id, resolution: wasm.resolution(id), pentagon: wasm.isPentagon(id) };
+}
