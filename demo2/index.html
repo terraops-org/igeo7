@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>IGEO7 / Z7 — Cesium globe</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link href="https://cesium.com/downloads/cesiumjs/releases/1.142/Build/Cesium/Widgets/widgets.css" rel="stylesheet" />
+    <script src="https://cesium.com/downloads/cesiumjs/releases/1.142/Build/Cesium/Cesium.js"></script>
+    <style>
+      html, body, #cesium { height: 100%; width: 100%; margin: 0; overflow: hidden; }
+      #readout {
+        position: absolute; top: 8px; left: 8px; z-index: 1; background: #fff;
+        padding: 4px 8px; font: 12px monospace; border-radius: 4px;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      }
+      #info {
+        position: absolute; top: 44px; left: 8px; z-index: 1; background: #fff;
+        padding: 6px 10px; font: 12px sans-serif; border-radius: 4px; display: none;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="cesium"></div>
+    <div id="readout">loading…</div>
+    <div id="info"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
