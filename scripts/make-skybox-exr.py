@@ -22,7 +22,10 @@ rgb = np.clip((rgb - BP) / (1.0 - BP), 0.0, 1.0) ** (1.0 / GAMMA)
 src = rgb  # tone-mapped, still float [0,1]
 H, W = src.shape[:2]
 
-lin = (np.arange(N) + 0.5) / N * 2.0 - 1.0
+# Endpoint sampling: the first/last texel sit exactly on the face edges (-1, +1) so a
+# shared cube edge maps to the IDENTICAL 3D direction in both adjacent faces -> no seam
+# step under clamp filtering. (Pixel-center sampling would offset the two by half a texel.)
+lin = np.arange(N) / (N - 1) * 2.0 - 1.0
 u, v = np.meshgrid(lin, lin)
 o = np.ones_like(u)
 faces = {
@@ -48,5 +51,6 @@ for name, (dx, dy, dz) in faces.items():
         src[y0c, x0m] * (1 - wx) * (1 - wy) + src[y0c, x1m] * wx * (1 - wy)
         + src[y1c, x0m] * (1 - wx) * wy + src[y1c, x1m] * wx * wy
     )
-    Image.fromarray(np.clip(face * 255.0, 0, 255).astype(np.uint8)).save(f"{out_dir}/{name}.jpg", quality=95)
-    print(f"wrote {out_dir}/{name}.jpg ({N}x{N})")
+    # PNG (lossless): no per-face JPEG quantization step at the shared seams.
+    Image.fromarray(np.clip(face * 255.0, 0, 255).astype(np.uint8)).save(f"{out_dir}/{name}.png")
+    print(f"wrote {out_dir}/{name}.png ({N}x{N})")
