@@ -9,26 +9,29 @@ export async function initDggs() {
   }
 }
 
-// wasm.vertices(id) -> Float64Array [lat,lon,...]; return a closed [lon,lat] ring
-// (GeoJSON order), antimeridian-normalised. null if degenerate.
-function cellRing(id) {
+// wasm.vertices(id) -> Float64Array [lat,lon,...]; return a closed [lon,lat] ring.
+// antimeridianShift: MapLibre (flat) wants negative lons shifted +360 when a cell
+// spans the seam; Cesium (geodesic) wants raw [-180,180] — pass false. null if degenerate.
+function cellRing(id, antimeridianShift) {
   const v = wasm.vertices(id);
   const n = v.length / 2;
   if (n < 3) return null;
   const pts = [];
   for (let i = 0; i < n; i++) pts.push([v[2 * i + 1], v[2 * i]]); // [lon,lat]
-  const lons = pts.map((p) => p[0]);
-  if (Math.max(...lons) - Math.min(...lons) > 180) {
-    for (const p of pts) if (p[0] < 0) p[0] += 360; // keep ring contiguous across ±180
+  if (antimeridianShift) {
+    const lons = pts.map((p) => p[0]);
+    if (Math.max(...lons) - Math.min(...lons) > 180) {
+      for (const p of pts) if (p[0] < 0) p[0] += 360; // keep ring contiguous across ±180
+    }
   }
   pts.push([pts[0][0], pts[0][1]]); // close ring
   return pts;
 }
 
-export function cellsGeoJSONFromIds(ids) {
+export function cellsGeoJSONFromIds(ids, { antimeridianShift = true } = {}) {
   const features = [];
   for (const id of ids) {
-    const ring = cellRing(id);
+    const ring = cellRing(id, antimeridianShift);
     if (ring) {
       features.push({
         type: "Feature",
@@ -48,6 +51,11 @@ export function cellsGeoJSON(minLat, minLon, maxLat, maxLon, res) {
 // Global cover: every cell on the globe at `res` (res 0 = 12 pentagons).
 export function globalCellIds(res) {
   return wasm.cellsAtRes(res);
+}
+
+// Raw id list for a bbox (parallel to globalCellIds) — lets a renderer build its own geometry.
+export function bboxCellIds(minLat, minLon, maxLat, maxLon, res) {
+  return wasm.cellsInBbox(minLat, minLon, maxLat, maxLon, res);
 }
 
 export function neighborsOf(id) {
