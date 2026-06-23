@@ -13,3 +13,10 @@ crate-type = ["cdylib"]
 [dependencies]
 igeo7 = { path = ".." }
 wasm-bindgen = "0.2"
+
+# wasm-pack's vendored wasm-opt (old binaryen) can't validate the modern wasm
+# features rustc emits (bulk-memory, nontrapping-fptoint). Disable it — it's only
+# size polish; opt-level="z" already keeps the payload small. Revisit with a fresh
+# standalone binaryen when optimizing the production payload.
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false

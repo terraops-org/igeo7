@@ -1,0 +1,21 @@
+// Smoke-gate the wasm bindings against the IGEO7 anchor.
+const w = require("../igeo7-z7-wasm/pkg-node/igeo7_z7_wasm.js");
+
+const id = w.zoneFromGeo(38.7223, -9.1393, 5);
+console.log("zoneFromGeo(Lisbon, res5) =", id);
+if (id !== "0064156") throw new Error(`anchor mismatch: got ${id}, want 0064156`);
+
+const v = w.vertices(id);
+console.log("vertices length =", v.length, "(expect 12)");
+if (v.length !== 12) throw new Error(`expected 12 vertex numbers, got ${v.length}`);
+if (![...v].every(Number.isFinite)) throw new Error("non-finite vertex coordinate");
+
+const nb = w.neighbors(id);
+console.log("neighbors =", nb.length, nb);
+if (nb.length !== 6) throw new Error(`expected 6 neighbours, got ${nb.length}`);
+
+const cells = w.cellsInBbox(38.5, -9.6, 39.0, -9.0, 7);
+console.log("cellsInBbox(Lisbon box, res7) =", cells.length, "cells");
+if (cells.length === 0) throw new Error("cellsInBbox returned no cells");
+
+console.log("SMOKE OK");
