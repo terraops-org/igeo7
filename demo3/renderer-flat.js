@@ -1,0 +1,99 @@
+import { globalCellIds, bboxCellIds, cellsGeoJSONFromIds, neighborsOf, centroidOf } from "../demo/dggs.js";
+
+const CELL_CAP = 4000;
+const EMPTY = { type: "FeatureCollection", features: [] };
+
+// res -> flat-map zoom (inverse of the demos' resForZoom ≈ round(zoom/1.5)).
+function zoomForRes(res) {
+  return Math.min(16, 1.5 * res + 1.5);
+}
+
+export function createFlatRenderer(containerId) {
+  let res = 0;
+  let pickCb = null;
+  let selectedId = null;
+  let visible = false;
+
+  const map = new maplibregl.Map({
+    container: containerId,
+    style: "https://demotiles.maplibre.org/style.json",
+    center: [-9.14, 38.72],
+    zoom: 2,
+  });
+
+  map.on("load", () => {
+    map.addSource("cells", { type: "geojson", data: EMPTY });
+    map.addSource("sel", { type: "geojson", data: EMPTY });
+    map.addSource("nbr", { type: "geojson", data: EMPTY });
+    map.addLayer({ id: "cells-fill", type: "fill", source: "cells", paint: { "fill-color": "#3b82f6", "fill-opacity": 0.1 } });
+    map.addLayer({ id: "cells-line", type: "line", source: "cells", paint: { "line-color": "#93c5fd", "line-width": 1 } });
+    map.addLayer({ id: "nbr-fill", type: "fill", source: "nbr", paint: { "fill-color": "#facc15", "fill-opacity": 0.35 } });
+    map.addLayer({ id: "sel-fill", type: "fill", source: "sel", paint: { "fill-color": "#f97316", "fill-opacity": 0.55 } });
+    map.addLayer({ id: "sel-line", type: "line", source: "sel", paint: { "line-color": "#fb923c", "line-width": 2.5 } });
+    map.on("moveend", draw);
+    map.on("click", "cells-fill", (e) => {
+      const f = e.features && e.features[0];
+      if (f && pickCb) pickCb(f.properties.id);
+    });
+    map.on("mouseenter", "cells-fill", () => (map.getCanvas().style.cursor = "pointer"));
+    map.on("mouseleave", "cells-fill", () => (map.getCanvas().style.cursor = ""));
+    if (visible) draw();
+  });
+
+  function draw() {
+    if (!map.isStyleLoaded() || !map.getSource("cells")) return;
+    const b = map.getBounds();
+    const minLat = Math.max(-85, b.getSouth());
+    const maxLat = Math.min(85, b.getNorth());
+    const minLon = b.getWest();
+    const maxLon = b.getEast();
+    let r = res;
+    try {
+      let ids;
+      if (maxLon - minLon > 180 || minLon < -180 || maxLon > 180) {
+        ids = globalCellIds(r);
+        while (ids.length > CELL_CAP && r > 0) ids = globalCellIds(--r);
+      } else {
+        r = Math.max(0, r);
+        ids = bboxCellIds(minLat, minLon, maxLat, maxLon, r);
+        while (ids.length > CELL_CAP && r > 0) ids = bboxCellIds(minLat, minLon, maxLat, maxLon, --r);
+      }
+      map.getSource("cells").setData(cellsGeoJSONFromIds(ids)); // shift defaults true (flat)
+    } catch (_) {
+      map.getSource("cells").setData(EMPTY);
+    }
+  }
+
+  return {
+    setVisible(v) {
+      visible = v;
+      document.getElementById(containerId).style.display = v ? "block" : "none";
+      if (v) {
+        map.resize();
+        draw();
+        if (selectedId) this.selectCell(selectedId, false);
+      }
+    },
+    setResolution(r) {
+      res = r;
+      draw();
+    },
+    selectCell(id, fly) {
+      selectedId = id;
+      map.getSource("sel") && map.getSource("sel").setData(cellsGeoJSONFromIds([id]));
+      map.getSource("nbr") && map.getSource("nbr").setData(cellsGeoJSONFromIds(neighborsOf(id)));
+      if (fly) {
+        const c = centroidOf(id); // [lat, lon]
+        map.flyTo({ center: [c[1], c[0]], zoom: zoomForRes(res) });
+      }
+    },
+    clearSelection() {
+      selectedId = null;
+      map.getSource("sel") && map.getSource("sel").setData(EMPTY);
+      map.getSource("nbr") && map.getSource("nbr").setData(EMPTY);
+    },
+    onPick(cb) {
+      pickCb = cb;
+    },
+  };
+}

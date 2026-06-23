@@ -1,0 +1,97 @@
+import { initDggs, zoneFromGeo, cellInfo, neighborsOf, centroidOf } from "../demo/dggs.js";
+import { createGlobeRenderer } from "./renderer-globe.js";
+import { createFlatRenderer } from "./renderer-flat.js";
+
+const PRESETS = [
+  ["Lisbon", 38.7223, -9.1393],
+  ["Tokyo", 35.68, 139.69],
+  ["New York", 40.71, -74.0],
+  ["Reykjavík", 64.13, -21.9],
+  ["Nairobi", -1.29, 36.82],
+  ["North Pole", 89.9, 0],
+  ["South Pole", -89.9, 0],
+  ["Null Island", 0, 0],
+];
+
+await initDggs();
+
+const state = { res: 0, selectedId: null, mode: "globe" };
+const globe = createGlobeRenderer("globe");
+const flat = createFlatRenderer("flat");
+const active = () => (state.mode === "globe" ? globe : flat);
+
+function showPanel(id) {
+  const info = cellInfo(id);
+  const c = centroidOf(id);
+  document.getElementById("panel").style.display = "block";
+  document.getElementById("p-id").textContent = id;
+  document.getElementById("p-res").textContent = info.resolution;
+  document.getElementById("p-base").textContent = id.slice(0, 2);
+  const t = document.getElementById("p-type");
+  t.textContent = info.pentagon ? "Pentagon" : "Hexagon";
+  t.className = "v " + (info.pentagon ? "pent" : "hex");
+  document.getElementById("p-nbr").textContent = neighborsOf(id).length;
+  document.getElementById("p-centroid").textContent = `${c[0].toFixed(3)}, ${c[1].toFixed(3)}`;
+}
+
+function select(id, fly) {
+  state.selectedId = id;
+  active().selectCell(id, fly);
+  showPanel(id);
+  const c = centroidOf(id);
+  document.getElementById("lat").value = c[0].toFixed(4);
+  document.getElementById("lon").value = c[1].toFixed(4);
+}
+
+globe.onPick((id) => select(id, false));
+flat.onPick((id) => select(id, false));
+
+// Mode toggle
+function setMode(mode) {
+  state.mode = mode;
+  document.getElementById("mode-globe").classList.toggle("on", mode === "globe");
+  document.getElementById("mode-flat").classList.toggle("on", mode === "flat");
+  globe.setVisible(mode === "globe");
+  flat.setVisible(mode === "flat");
+  active().setResolution(state.res);
+  if (state.selectedId) active().selectCell(state.selectedId, false);
+}
+document.getElementById("mode-globe").addEventListener("click", () => setMode("globe"));
+document.getElementById("mode-flat").addEventListener("click", () => setMode("flat"));
+
+// Resolution slider
+const resEl = document.getElementById("res");
+resEl.addEventListener("input", () => {
+  state.res = +resEl.value;
+  document.getElementById("res-val").textContent = state.res;
+  active().setResolution(state.res);
+});
+
+// Go
+function go() {
+  const lat = parseFloat(document.getElementById("lat").value);
+  const lon = parseFloat(document.getElementById("lon").value);
+  if (Number.isNaN(lat) || Number.isNaN(lon)) return;
+  try {
+    select(zoneFromGeo(lat, lon, state.res), true);
+  } catch (_) {
+    /* out-of-range res or singularity — ignore */
+  }
+}
+document.getElementById("go").addEventListener("click", go);
+
+// Presets
+const presetsEl = document.getElementById("presets");
+for (const [name, lat, lon] of PRESETS) {
+  const b = document.createElement("button");
+  b.textContent = name;
+  b.addEventListener("click", () => {
+    document.getElementById("lat").value = lat;
+    document.getElementById("lon").value = lon;
+    go();
+  });
+  presetsEl.appendChild(b);
+}
+
+// Start on the globe
+setMode("globe");
