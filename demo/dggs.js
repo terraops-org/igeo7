@@ -87,3 +87,16 @@ export function zoneFromGeo(lat, lon, res) {
 export function cellInfo(id) {
   return { id, resolution: wasm.resolution(id), pentagon: wasm.isPentagon(id) };
 }
+
+export function hexId(id) {
+  return wasm.hexId(id);
+}
+export function zoneFromText(text) {
+  return wasm.zoneFromText(text);
+}
+export function zoneFromHex(hex) {
+  return wasm.zoneFromHex(hex);
+}
+export function areaOf(id) {
+  return wasm.area(id);
+}

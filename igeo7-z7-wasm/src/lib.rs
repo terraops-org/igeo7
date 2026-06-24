@@ -94,3 +94,29 @@ pub fn cells_in_bbox(
         .map(|cells| cells.into_iter().map(|z| z.text_id()).collect())
         .map_err(|e| JsError::new(&e.to_string()))
 }
+
+/// Canonical 64-bit Z7 index as "0x" + 16 uppercase hex digits.
+#[wasm_bindgen(js_name = hexId)]
+pub fn hex_id(id: &str) -> Result<String, JsError> {
+    Ok(format!("0x{:016X}", zone(id)?.value()))
+}
+
+/// Validate/normalise an arbitrary text id -> canonical text id (errors if invalid).
+#[wasm_bindgen(js_name = zoneFromText)]
+pub fn zone_from_text(text: &str) -> Result<String, JsError> {
+    Ok(zone(text)?.text_id())
+}
+
+/// Parse a hex index ("0x…" or bare hex) -> canonical text id.
+#[wasm_bindgen(js_name = zoneFromHex)]
+pub fn zone_from_hex(hex: &str) -> Result<String, JsError> {
+    let h = hex.trim().trim_start_matches("0x").trim_start_matches("0X");
+    let v = u64::from_str_radix(h, 16).map_err(|e| JsError::new(&e.to_string()))?;
+    Zone::from_int(v).map(|z| z.text_id()).map_err(|e| JsError::new(&e.to_string()))
+}
+
+/// Approximate cell surface area in square metres.
+#[wasm_bindgen]
+pub fn area(id: &str) -> Result<f64, JsError> {
+    Ok(zone(id)?.area())
+}

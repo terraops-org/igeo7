@@ -30,4 +30,13 @@ const lis = w.zoneFromGeo(38.7223, -9.1393, 5);
 console.log("zoneFromGeo round-trip:", lis);
 if (lis !== id) throw new Error(`zoneFromGeo res5 Lisbon should equal anchor, got ${lis}`);
 
+const hex = w.hexId(id);
+console.log("hexId(anchor) =", hex);
+if (hex !== "0x0D0DDFFFFFFFFFFF") throw new Error(`hexId mismatch: got ${hex}`);
+if (w.zoneFromHex(hex) !== id) throw new Error("zoneFromHex(hexId) should round-trip to anchor");
+if (w.zoneFromText("0064156") !== id) throw new Error("zoneFromText should normalise to anchor");
+const a = w.area(id);
+console.log("area(anchor) m² =", a);
+if (Math.abs(a - 2529055353.92) > 1.0) throw new Error(`area mismatch: got ${a}`);
+
 console.log("SMOKE OK");
