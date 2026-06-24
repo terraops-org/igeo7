@@ -1,4 +1,4 @@
-import { initDggs, zoneFromGeo, cellInfo, neighborsOf, centroidOf, hexId, areaOf } from "../demo/dggs.js";
+import { initDggs, zoneFromGeo, zoneFromText, zoneFromHex, cellInfo, neighborsOf, centroidOf, hexId, areaOf } from "../demo/dggs.js";
 import { createGlobeRenderer } from "./renderer-globe.js";
 import { createFlatRenderer } from "./renderer-flat.js";
 
@@ -103,6 +103,22 @@ function go() {
   }
 }
 document.getElementById("go").addEventListener("click", go);
+
+// Cell-ID go
+function goCell() {
+  const input = document.getElementById("cellid");
+  const raw = input.value.trim();
+  if (!raw) return;
+  try {
+    const id = /^0x/i.test(raw) || /^[0-9a-f]{16}$/i.test(raw) ? zoneFromHex(raw) : zoneFromText(raw);
+    select(id, true);
+  } catch (_) {
+    input.classList.add("bad");
+    setTimeout(() => input.classList.remove("bad"), 1200);
+  }
+}
+document.getElementById("cellid-go").addEventListener("click", goCell);
+document.getElementById("cellid").addEventListener("keydown", (e) => { if (e.key === "Enter") goCell(); });
 
 // Presets
 const presetsEl = document.getElementById("presets");
