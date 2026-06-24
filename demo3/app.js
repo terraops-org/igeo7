@@ -1,4 +1,4 @@
-import { initDggs, zoneFromGeo, cellInfo, neighborsOf, centroidOf } from "../demo/dggs.js";
+import { initDggs, zoneFromGeo, cellInfo, neighborsOf, centroidOf, hexId, areaOf } from "../demo/dggs.js";
 import { createGlobeRenderer } from "./renderer-globe.js";
 import { createFlatRenderer } from "./renderer-flat.js";
 
@@ -34,17 +34,24 @@ function updateReadout(s) {
 globe.onStats(updateReadout);
 flat.onStats(updateReadout);
 
+function fmtArea(m2) {
+  return m2 > 1e6 ? `${(m2 / 1e6).toFixed(2)} km²` : `${m2.toFixed(0)} m²`;
+}
+
 function showPanel(id) {
   const info = cellInfo(id);
   const c = centroidOf(id);
   document.getElementById("panel").style.display = "block";
   document.getElementById("p-id").textContent = id;
   document.getElementById("p-res").textContent = info.resolution;
+  document.getElementById("p-hex").textContent = hexId(id);
   document.getElementById("p-base").textContent = id.slice(0, 2);
+  document.getElementById("p-dirs").textContent = id.length > 2 ? id.slice(2).split("").join(", ") : "—";
   const t = document.getElementById("p-type");
   t.textContent = info.pentagon ? "Pentagon" : "Hexagon";
   t.className = "v " + (info.pentagon ? "pent" : "hex");
   document.getElementById("p-nbr").textContent = neighborsOf(id).length;
+  document.getElementById("p-area").textContent = fmtArea(areaOf(id));
   document.getElementById("p-centroid").textContent = `${c[0].toFixed(3)}, ${c[1].toFixed(3)}`;
 }
 

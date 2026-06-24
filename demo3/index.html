@@ -80,6 +80,9 @@
       .hint b { color: var(--hex); font-weight: 500; }
       @media (prefers-reduced-motion: reduce) { .live { animation: none; } }
       @media (max-width: 560px) { .console { width: 260px; } #panel { width: 200px; } }
+      .info { display: inline-flex; align-items: center; gap: 5px; }
+      .info .q { width: 13px; height: 13px; border-radius: 50%; border: 1px solid var(--edge); color: var(--dim); font-size: 9px; line-height: 11px; text-align: center; cursor: help; flex: none; position: relative; }
+      .info .q:hover::after, .info .q:focus-within::after { content: attr(data-tip); position: absolute; right: 0; top: 16px; z-index: 5; width: 200px; padding: 8px 10px; background: var(--space); border: 1px solid var(--edge); color: var(--ink); font-size: 10px; line-height: 1.4; letter-spacing: 0; text-transform: none; }
       .cesium-widget-credits { font-family: var(--mono) !important; font-size: 10px !important; }
     </style>
   </head>
@@ -130,13 +133,16 @@
     </div>
 
     <div class="plate" id="panel">
-      <div class="eyebrow">Cell</div>
+      <div class="eyebrow info">Cell<span class="q" tabindex="0" data-tip="Human-readable address of the cell — 2-digit base cell followed by one digit per resolution level.">ⓘ</span></div>
       <div class="z7id" id="p-id">—</div>
-      <div class="r"><span class="k">Resolution</span><span class="v" id="p-res">—</span></div>
-      <div class="r"><span class="k">Base cell</span><span class="v" id="p-base">—</span></div>
-      <div class="r"><span class="k">Type</span><span class="v" id="p-type">—</span></div>
+      <div class="r"><span class="k info">Resolution<span class="q" tabindex="0" data-tip="Resolution level (0–20). Higher = smaller cells.">ⓘ</span></span><span class="v" id="p-res">—</span></div>
+      <div class="r"><span class="k info">Type<span class="q" tabindex="0" data-tip="Hexagons cover most of the globe. Pentagons (only 12 exist) occur at icosahedron vertices and have 6 children instead of 7.">ⓘ</span></span><span class="v" id="p-type">—</span></div>
+      <div class="r"><span class="k info">Z7 hash<span class="q" tabindex="0" data-tip="Raw 64-bit Z7 index in hexadecimal — the actual binary address stored in memory and used for computation.">ⓘ</span></span><span class="v" id="p-hex">—</span></div>
+      <div class="r"><span class="k info">Base cell<span class="q" tabindex="0" data-tip="One of 12 root cells (0–11) covering the globe. Each corresponds to a vertex of the icosahedron and is always a pentagon.">ⓘ</span></span><span class="v" id="p-base">—</span></div>
+      <div class="r"><span class="k info">Directions<span class="q" tabindex="0" data-tip="Turn-by-turn path from the base cell to this cell. Each digit (0–6) picks a child at each level — like a postal address getting more precise.">ⓘ</span></span><span class="v" id="p-dirs">—</span></div>
       <div class="r"><span class="k">Neighbours</span><span class="v" id="p-nbr">—</span></div>
-      <div class="r"><span class="k">Centroid</span><span class="v" id="p-centroid">—</span></div>
+      <div class="r"><span class="k info">Area<span class="q" tabindex="0" data-tip="Approximate surface area of this cell on Earth. Cells at the same level are nearly equal in area — a key advantage of DGGS over traditional grids.">ⓘ</span></span><span class="v" id="p-area">—</span></div>
+      <div class="r"><span class="k info">Centroid<span class="q" tabindex="0" data-tip="Geographic centre of this cell (latitude, longitude).">ⓘ</span></span><span class="v" id="p-centroid">—</span></div>
     </div>
 
     <script type="module" src="./app.js"></script>
