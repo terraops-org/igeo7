@@ -52,6 +52,18 @@ impl Zone {
         bits::is_pentagon(self.0)
     }
 
+    /// Approximate cell surface area in square metres. Equal-area ISEA7H:
+    /// EARTH_AREA / (12 · 7^res); pentagons (res > 0) cover 5/6 of a hex cell.
+    pub fn area(self) -> f64 {
+        const EARTH_AREA: f64 = 5.1007e14;
+        let hex = EARTH_AREA / (12.0 * 7f64.powi(self.resolution() as i32));
+        if self.is_pentagon() && self.resolution() > 0 {
+            hex * 5.0 / 6.0
+        } else {
+            hex
+        }
+    }
+
     pub fn parent(self) -> Option<Zone> {
         bits::get_parent(self.0).map(Zone)
     }
@@ -157,5 +169,24 @@ impl fmt::Display for Zone {
 impl fmt::Debug for Zone {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "Zone({:?})", self.text_id())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn area_matches_z7_formula() {
+        // Lisbon anchor, res-5 hexagon: EARTH_AREA / (12 * 7^5) m².
+        let lis = Zone::from_text("0064156").unwrap();
+        assert!((lis.area() - 2_529_055_353.92).abs() < 1.0, "got {}", lis.area());
+        // Res-0 base pentagon: 5/6 does NOT apply at res 0 -> full hex area.
+        let base = Zone::from_text("00").unwrap();
+        assert!((base.area() - 5.1007e14 / 12.0).abs() < 1.0, "got {}", base.area());
+        // Res-1 pentagon (all directions zero): hex area * 5/6.
+        let pent1 = Zone::from_text("000").unwrap();
+        assert!(pent1.is_pentagon());
+        assert!((pent1.area() - (5.1007e14 / (12.0 * 7.0)) * 5.0 / 6.0).abs() < 1.0, "got {}", pent1.area());
     }
 }
