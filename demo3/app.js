@@ -67,6 +67,11 @@ function showPanel(id) {
 
 function select(id, fly) {
   state.selectedId = id;
+  state.res = cellInfo(id).resolution;
+  const resEl = document.getElementById("res");
+  resEl.value = state.res;
+  document.getElementById("res-val").textContent = state.res;
+  active().setResolution(state.res);
   active().selectCell(id, fly);
   showPanel(id);
   addressBar.update(id);
