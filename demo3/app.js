@@ -2,6 +2,7 @@ import { initDggs, zoneFromGeo, zoneFromText, zoneFromHex, cellInfo, neighborsOf
 import { createGlobeRenderer } from "./renderer-globe.js";
 import { createFlatRenderer } from "./renderer-flat.js";
 import { createAddressBar } from "./address-bar.js";
+import { readHash, writeHash } from "./hash-state.js";
 
 const PRESETS = [
   ["Lisbon", 38.7223, -9.1393],
@@ -62,6 +63,7 @@ function select(id, fly) {
   active().selectCell(id, fly);
   showPanel(id);
   addressBar.update(id);
+  writeHash(id);
   const c = centroidOf(id);
   document.getElementById("lat").value = c[0].toFixed(4);
   document.getElementById("lon").value = c[1].toFixed(4);
@@ -144,3 +146,24 @@ for (const [name, lat, lon] of PRESETS) {
 
 // Start on the globe
 setMode("globe");
+
+// Restore selection from URL hash on load
+(function initFromHash() {
+  const h = readHash();
+  if (!h) return;
+  try {
+    let id;
+    if (h.id !== undefined) {
+      id = zoneFromText(h.id);
+    } else if (h.hex !== undefined) {
+      id = zoneFromHex(h.hex);
+    } else if (h.lat !== undefined) {
+      id = zoneFromGeo(h.lat, h.lon, h.res);
+    } else {
+      return;
+    }
+    select(id, false);
+  } catch (_) {
+    /* invalid hash payload — ignore */
+  }
+})();
