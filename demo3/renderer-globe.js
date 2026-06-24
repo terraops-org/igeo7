@@ -64,8 +64,15 @@ function fanInstance(id, flat, height, color) {
 export function createGlobeRenderer(containerId) {
   let res = 0;
   let pickCb = null;
+  let statsCb = null;
   let selectedId = null;
   let visible = false;
+
+  function emitStats(scope, r, cells) {
+    if (!visible || !statsCb) return;
+    const km = Math.round(viewer.camera.positionCartographic.height / 1000);
+    statsCb({ scope, res: r, cells, detailKey: "alt", detailVal: `${km.toLocaleString()} km` });
+  }
 
   const viewer = new Cesium.Viewer(containerId, {
     baseLayer: Cesium.ImageryLayer.fromProviderAsync(Cesium.SingleTileImageryProvider.fromUrl("/assets/earth/day.jpg")),
@@ -128,8 +135,10 @@ export function createGlobeRenderer(containerId) {
         while (ids.length > CELL_CAP && r > 0) ids = bboxCellIds(minLat, toDeg(rect.west), maxLat, toDeg(rect.east), --r);
       }
       cellsPrim = buildLayer(cellsDS, cellsPrim, ids, stepsForRes(r), CELL_HEIGHT, (id) => (isPentagon(id) ? PENT : HEX));
+      emitStats(global ? "global" : "view", r, ids.length);
     } catch (_) {
       cellsPrim = buildLayer(cellsDS, cellsPrim, [], 1, CELL_HEIGHT, () => HEX);
+      emitStats(global ? "global" : "view", r, 0);
     }
   }
 
@@ -183,6 +192,9 @@ export function createGlobeRenderer(containerId) {
     },
     onPick(cb) {
       pickCb = cb;
+    },
+    onStats(cb) {
+      statsCb = cb;
     },
   };
 }

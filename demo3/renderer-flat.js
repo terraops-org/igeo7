@@ -11,8 +11,14 @@ function zoomForRes(res) {
 export function createFlatRenderer(containerId) {
   let res = 0;
   let pickCb = null;
+  let statsCb = null;
   let selectedId = null;
   let visible = false;
+
+  function emitStats(scope, r, cells) {
+    if (!visible || !statsCb) return;
+    statsCb({ scope, res: r, cells, detailKey: "zoom", detailVal: `z${map.getZoom().toFixed(1)}` });
+  }
 
   const map = new maplibregl.Map({
     container: containerId,
@@ -48,9 +54,10 @@ export function createFlatRenderer(containerId) {
     const minLon = b.getWest();
     const maxLon = b.getEast();
     let r = res;
+    const global = maxLon - minLon > 180 || minLon < -180 || maxLon > 180;
     try {
       let ids;
-      if (maxLon - minLon > 180 || minLon < -180 || maxLon > 180) {
+      if (global) {
         ids = globalCellIds(r);
         while (ids.length > CELL_CAP && r > 0) ids = globalCellIds(--r);
       } else {
@@ -59,8 +66,10 @@ export function createFlatRenderer(containerId) {
         while (ids.length > CELL_CAP && r > 0) ids = bboxCellIds(minLat, minLon, maxLat, maxLon, --r);
       }
       map.getSource("cells").setData(cellsGeoJSONFromIds(ids)); // shift defaults true (flat)
+      emitStats(global ? "global" : "view", r, ids.length);
     } catch (_) {
       map.getSource("cells").setData(EMPTY);
+      emitStats(global ? "global" : "view", r, 0);
     }
   }
 
@@ -94,6 +103,9 @@ export function createFlatRenderer(containerId) {
     },
     onPick(cb) {
       pickCb = cb;
+    },
+    onStats(cb) {
+      statsCb = cb;
     },
   };
 }

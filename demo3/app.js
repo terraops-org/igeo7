@@ -20,6 +20,20 @@ const globe = createGlobeRenderer("globe");
 const flat = createFlatRenderer("flat");
 const active = () => (state.mode === "globe" ? globe : flat);
 
+// Live telemetry readout — fed by whichever renderer is visible.
+function updateReadout(s) {
+  const f = (k, v, cls = "") =>
+    `<span class="telem"><span class="telem-k">${k}</span><span class="telem-v ${cls}">${v}</span></span>`;
+  document.getElementById("readout").innerHTML =
+    `<span class="live"></span>` +
+    f("scope", s.scope, "mode") +
+    f("res", s.res) +
+    f("cells", s.cells.toLocaleString()) +
+    f(s.detailKey, s.detailVal);
+}
+globe.onStats(updateReadout);
+flat.onStats(updateReadout);
+
 function showPanel(id) {
   const info = cellInfo(id);
   const c = centroidOf(id);
@@ -55,6 +69,9 @@ function setMode(mode) {
   flat.setVisible(mode === "flat");
   active().setResolution(state.res);
   if (state.selectedId) active().selectCell(state.selectedId, false);
+  document.getElementById("hint").innerHTML =
+    (mode === "globe" ? "Drag to orbit · scroll to zoom · " : "Drag to pan · scroll to zoom · ") +
+    "<b>click a cell</b>";
 }
 document.getElementById("mode-globe").addEventListener("click", () => setMode("globe"));
 document.getElementById("mode-flat").addEventListener("click", () => setMode("flat"));
