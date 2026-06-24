@@ -1,6 +1,7 @@
 import { initDggs, zoneFromGeo, zoneFromText, zoneFromHex, cellInfo, neighborsOf, centroidOf, hexId, areaOf } from "../demo/dggs.js";
 import { createGlobeRenderer } from "./renderer-globe.js";
 import { createFlatRenderer } from "./renderer-flat.js";
+import { createAddressBar } from "./address-bar.js";
 
 const PRESETS = [
   ["Lisbon", 38.7223, -9.1393],
@@ -19,6 +20,7 @@ const state = { res: 0, selectedId: null, mode: "globe" };
 const globe = createGlobeRenderer("globe");
 const flat = createFlatRenderer("flat");
 const active = () => (state.mode === "globe" ? globe : flat);
+const addressBar = createAddressBar("addrbar", { onNavigate: (id) => select(id, false) });
 
 // Live telemetry readout — fed by whichever renderer is visible.
 function updateReadout(s) {
@@ -59,6 +61,7 @@ function select(id, fly) {
   state.selectedId = id;
   active().selectCell(id, fly);
   showPanel(id);
+  addressBar.update(id);
   const c = centroidOf(id);
   document.getElementById("lat").value = c[0].toFixed(4);
   document.getElementById("lon").value = c[1].toFixed(4);
@@ -89,6 +92,12 @@ resEl.addEventListener("input", () => {
   state.res = +resEl.value;
   document.getElementById("res-val").textContent = state.res;
   active().setResolution(state.res);
+  if (state.selectedId) {
+    try {
+      const reId = zoneFromGeo(centroidOf(state.selectedId)[0], centroidOf(state.selectedId)[1], state.res);
+      select(reId, false);
+    } catch (_) {}
+  }
 });
 
 // Go

@@ -84,6 +84,21 @@
       .info { display: inline-flex; align-items: center; gap: 5px; }
       .info .q { width: 13px; height: 13px; border-radius: 50%; border: 1px solid var(--edge); color: var(--dim); font-size: 9px; line-height: 11px; text-align: center; cursor: help; flex: none; position: relative; }
       .info .q:hover::after, .info .q:focus-within::after { content: attr(data-tip); position: absolute; right: 0; top: 16px; z-index: 5; width: 200px; padding: 8px 10px; background: var(--space); border: 1px solid var(--edge); color: var(--ink); font-size: 10px; line-height: 1.4; letter-spacing: 0; text-transform: none; }
+      #addrbar { --accent: var(--pent); position: absolute; left: 18px; right: 18px; bottom: 18px; z-index: 2; padding: 10px 14px; display: none; flex-direction: column; gap: 8px; }
+      #addrbar.on { display: flex; }
+      #breadcrumb { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+      #breadcrumb button { font-family: var(--mono); font-size: 12px; padding: 2px 7px; background: rgba(0,0,0,0.3); color: var(--ink); border: 1px solid var(--edge); border-radius: 2px; cursor: pointer; }
+      #breadcrumb button.cur { background: var(--hex); color: #0a101c; border-color: var(--hex); font-weight: 600; }
+      #breadcrumb button:disabled { opacity: 0.4; cursor: default; }
+      #breadcrumb .sep { color: var(--dim); }
+      #bitstrip { display: flex; gap: 2px; overflow-x: auto; }
+      #bitstrip .seg { display: flex; flex-direction: column; gap: 2px; align-items: center; }
+      #bitstrip .seg .b { font-size: 10px; padding: 3px 4px; border-radius: 2px; color: #fff; letter-spacing: 0.05em; }
+      #bitstrip .seg .l { font-size: 8px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); height: 10px; }
+      #bitstrip .seg.base .b { background: #2563eb; }
+      #bitstrip .seg.direction .b { background: #059669; }
+      #bitstrip .seg.padding .b { background: #374151; color: #6b7280; }
+      @media (max-width: 560px) { #bitstrip .seg.padding { display: none; } }
       .cesium-widget-credits { font-family: var(--mono) !important; font-size: 10px !important; }
     </style>
   </head>
@@ -146,6 +161,11 @@
       <div class="r"><span class="k">Neighbours</span><span class="v" id="p-nbr">—</span></div>
       <div class="r"><span class="k info">Area<span class="q" tabindex="0" data-tip="Approximate surface area of this cell on Earth. Cells at the same level are nearly equal in area — a key advantage of DGGS over traditional grids.">ⓘ</span></span><span class="v" id="p-area">—</span></div>
       <div class="r"><span class="k info">Centroid<span class="q" tabindex="0" data-tip="Geographic centre of this cell (latitude, longitude).">ⓘ</span></span><span class="v" id="p-centroid">—</span></div>
+    </div>
+
+    <div class="plate" id="addrbar">
+      <div id="breadcrumb"></div>
+      <div id="bitstrip"></div>
     </div>
 
     <script type="module" src="./app.js"></script>
