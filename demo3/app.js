@@ -5,14 +5,21 @@ import { createAddressBar } from "./address-bar.js";
 import { readHash, writeHash } from "./hash-state.js";
 
 const PRESETS = [
-  ["Lisbon", 38.7223, -9.1393],
-  ["Tokyo", 35.68, 139.69],
-  ["New York", 40.71, -74.0],
-  ["Reykjavík", 64.13, -21.9],
-  ["Nairobi", -1.29, 36.82],
-  ["North Pole", 89.9, 0],
-  ["South Pole", -89.9, 0],
-  ["Null Island", 0, 0],
+  ["Lisbon", 38.7223, -9.1393, "Reference city — pydggal validation anchor"],
+  ["Reykjavík", 64.1466, -21.9426, "North Atlantic — near ISEA face edges"],
+  ["Tokyo", 35.6762, 139.6503, "East Asia — western Pacific reference"],
+  ["Mumbai", 19.076, 72.8777, "South Asia — Indian Ocean quadrant"],
+  ["New York", 40.7128, -74.006, "North America — western mid-latitude"],
+  ["Rio de Janeiro", -22.9068, -43.1729, "South America — southern hemisphere"],
+  ["Honolulu", 21.3069, -157.8583, "Mid-Pacific — crosses face interruptions"],
+  ["Nairobi", -1.2921, 36.8219, "Equator + prime meridian — equatorial Africa"],
+  ["Cairo", 30.0444, 31.2357, "North Africa / Middle East"],
+  ["Cape Town", -33.9249, 18.4241, "Southern hemisphere — Africa"],
+  ["Auckland", -36.8509, 174.7645, "South Pacific — near antimeridian"],
+  ["Suva", -18.1416, 178.4419, "Antimeridian test — lon ≈ +178"],
+  ["Nuku'alofa", -21.1789, -175.1982, "Antimeridian test — lon ≈ −175"],
+  ["North Pole", 90, 0, "Polar pentagon — icosahedron vertex"],
+  ["South Pole", -90, 0, "Polar pentagon — icosahedron vertex"],
 ];
 
 await initDggs();
@@ -133,9 +140,10 @@ document.getElementById("cellid").addEventListener("keydown", (e) => { if (e.key
 
 // Presets
 const presetsEl = document.getElementById("presets");
-for (const [name, lat, lon] of PRESETS) {
+for (const [name, lat, lon, desc] of PRESETS) {
   const b = document.createElement("button");
   b.textContent = name;
+  b.title = desc;
   b.addEventListener("click", () => {
     document.getElementById("lat").value = lat;
     document.getElementById("lon").value = lon;
