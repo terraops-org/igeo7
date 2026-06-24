@@ -152,18 +152,13 @@ setMode("globe");
   const h = readHash();
   if (!h) return;
   try {
-    let id;
-    if (h.id !== undefined) {
-      id = zoneFromText(h.id);
-    } else if (h.hex !== undefined) {
-      id = zoneFromHex(h.hex);
-    } else if (h.lat !== undefined) {
-      id = zoneFromGeo(h.lat, h.lon, h.res);
-    } else {
-      return;
+    if (h.id) select(zoneFromText(h.id), true);
+    else if (h.hex) select(zoneFromHex(h.hex), true);
+    else if (h.lat !== undefined) {
+      state.res = h.res;
+      document.getElementById("res").value = h.res;
+      document.getElementById("res-val").textContent = h.res;
+      select(zoneFromGeo(h.lat, h.lon, h.res), true);
     }
-    select(id, false);
-  } catch (_) {
-    /* invalid hash payload — ignore */
-  }
+  } catch (_) {}
 })();
