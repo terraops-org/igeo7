@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: z7-cesium
+  namespace: dev-z7-cesium
+spec:
+  selector:
+    app: z7-cesium
+  ports:
+    - port: 80
+      targetPort: 80
+      protocol: TCP

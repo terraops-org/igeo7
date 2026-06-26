@@ -1,0 +1,12 @@
+# Serves the prebuilt clean-room WASM demos (demo3 globe/flat, demo2 Cesium,
+# demo flat) as static files. The wasm pkg/ must be built before docker build:
+#   RUSTFLAGS="" wasm-pack build igeo7-z7-wasm --target web
+FROM nginx:alpine
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+WORKDIR /usr/share/nginx/html
+# demo/ ships only for its dggs.js engine seam, which demo3 imports.
+COPY demo/dggs.js ./demo/dggs.js
+COPY demo3 ./demo3
+COPY igeo7-z7-wasm/pkg ./igeo7-z7-wasm/pkg
+COPY assets ./assets
+EXPOSE 80

@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: z7-cesium
+  namespace: dev-z7-cesium
+  labels:
+    app: z7-cesium
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: z7-cesium
+  template:
+    metadata:
+      labels:
+        app: z7-cesium
+    spec:
+      containers:
+        - name: z7-cesium
+          image: rcz872op.c1.gra9.container-registry.ovh.net/z7-grids/z7-cesium:0.0.1
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          livenessProbe:
+            httpGet:
+              path: /demo3/
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /demo3/
+              port: 80
+            initialDelaySeconds: 3
+            periodSeconds: 10
+      imagePullSecrets:
+        - name: ovh-registry
