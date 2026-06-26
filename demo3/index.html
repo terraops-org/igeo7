@@ -169,6 +169,11 @@
       <div id="bitstrip"></div>
     </div>
 
+    <script>
+      // Self-hosted PMTiles basemap on OVH High-Perf S3 (range requests, no tile server).
+      // Falls back to EOX public WMTS if this URL is unreachable.
+      window.BASEMAP_PMTILES_URL = "https://eox-basemaps.s3.gra.io.cloud.ovh.net/basemaps/s2_lisbon.pmtiles";
+    </script>
     <script type="module" src="./app.js"></script>
   </body>
 </html>

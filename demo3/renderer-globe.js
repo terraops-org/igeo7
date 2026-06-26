@@ -1,4 +1,5 @@
 import { globalCellIds, bboxCellIds, cellsGeoJSONFromIds, neighborsOf, centroidOf, isPentagon } from "../demo/dggs.js";
+import { createPMTilesImagery } from "./pmtiles-imagery.js";
 
 const CELL_CAP = 4000;
 const PENT = { fill: Cesium.Color.fromCssColorString("#f97316").withAlpha(0.4), line: Cesium.Color.fromCssColorString("#fb923c"), width: 4 };
@@ -75,8 +76,28 @@ export function createGlobeRenderer(containerId) {
     statsCb({ scope, res: r, cells, detailKey: "alt", detailVal: `${km.toLocaleString()} km` });
   }
 
+  // Tiled satellite basemap (z/x/y pyramid) — sharp at every zoom, unlike the
+  // old single 8k image. Sentinel-2 cloudless (EOX), CC-BY-4.0.
+  //   window.BASEMAP_PMTILES_URL → self-hosted PMTiles on S3 (range requests)
+  //   else falls back to EOX's public WMTS.
+  const S2_CREDIT = "Sentinel-2 cloudless 2020 by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2020)";
+  const pmtilesUrl = typeof window !== "undefined" && window.BASEMAP_PMTILES_URL;
+  let imageryProvider;
+  if (pmtilesUrl) {
+    imageryProvider = createPMTilesImagery(pmtilesUrl, { maximumLevel: 12, credit: S2_CREDIT });
+  } else {
+    imageryProvider = new Cesium.UrlTemplateImageryProvider({
+      url:
+        (typeof window !== "undefined" && window.BASEMAP_TILE_URL) ||
+        "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg",
+      maximumLevel: 14,
+      credit: S2_CREDIT,
+    });
+  }
+  const baseLayer = new Cesium.ImageryLayer(imageryProvider);
+
   const viewer = new Cesium.Viewer(containerId, {
-    baseLayer: Cesium.ImageryLayer.fromProviderAsync(Cesium.SingleTileImageryProvider.fromUrl("/assets/earth/day.jpg")),
+    baseLayer,
     baseLayerPicker: false, geocoder: false, timeline: false, animation: false, infoBox: false,
     sceneModePicker: false, navigationHelpButton: false, homeButton: false, fullscreenButton: false,
   });
