@@ -5,6 +5,7 @@ const PENT = { fill: Cesium.Color.fromCssColorString("#f97316").withAlpha(0.4), 
 const HEX = { fill: Cesium.Color.fromCssColorString("#3b82f6").withAlpha(0.14), line: Cesium.Color.fromCssColorString("#93c5fd"), width: 1.5 };
 const SEL = { fill: Cesium.Color.fromCssColorString("#f97316").withAlpha(0.6), line: Cesium.Color.fromCssColorString("#fdba74"), width: 5 };
 const NBR = { fill: Cesium.Color.fromCssColorString("#facc15").withAlpha(0.45), line: Cesium.Color.fromCssColorString("#fde047"), width: 3 };
+const CHILD = { fill: Cesium.Color.fromCssColorString("#22c55e").withAlpha(0.5), line: Cesium.Color.fromCssColorString("#86efac"), width: 3 };
 const CELL_HEIGHT = 3000;
 const SEL_HEIGHT = 7000;
 const toDeg = Cesium.Math.toDegrees;
@@ -96,10 +97,13 @@ export function createGlobeRenderer(containerId) {
 
   const cellsDS = new Cesium.CustomDataSource("cells");
   const selDS = new Cesium.CustomDataSource("sel");
+  const childDS = new Cesium.CustomDataSource("child");
   viewer.dataSources.add(cellsDS);
   viewer.dataSources.add(selDS);
+  viewer.dataSources.add(childDS);
   let cellsPrim = null;
   let selPrim = null;
+  let childPrim = null;
 
   function buildLayer(ds, prevPrim, ids, steps, height, styleFor) {
     ds.entities.removeAll();
@@ -177,9 +181,21 @@ export function createGlobeRenderer(containerId) {
       // One tracked layer for the selection: the cell (SEL style) + its neighbours (NBR).
       const ids = [id, ...neighborsOf(id)];
       selPrim = buildLayer(selDS, selPrim, ids, stepsForRes(res), SEL_HEIGHT, (x) => (x === id ? SEL : NBR));
+      this.clearChildren();
       if (fly) {
         const c = centroidOf(id);
         viewer.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(c[1], c[0], heightForRes(res)) });
+      }
+    },
+    showChildren(ids) {
+      // Children are one resolution finer; densify + lift accordingly.
+      childPrim = buildLayer(childDS, childPrim, ids, stepsForRes(res + 1), SEL_HEIGHT - 1500, () => CHILD);
+    },
+    clearChildren() {
+      childDS.entities.removeAll();
+      if (childPrim) {
+        viewer.scene.primitives.remove(childPrim);
+        childPrim = null;
       }
     },
     clearSelection() {
@@ -189,6 +205,7 @@ export function createGlobeRenderer(containerId) {
         viewer.scene.primitives.remove(selPrim);
         selPrim = null;
       }
+      this.clearChildren();
     },
     onPick(cb) {
       pickCb = cb;

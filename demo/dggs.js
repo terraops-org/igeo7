@@ -69,6 +69,16 @@ export function neighborsOf(id) {
   return wasm.neighbors(id);
 }
 
+// The 7 children (6 for pentagons) of this cell, one resolution finer.
+export function childrenOf(id) {
+  return wasm.children(id);
+}
+
+// The parent cell one resolution coarser, or null at resolution 0.
+export function parentOf(id) {
+  return wasm.parent(id) ?? null;
+}
+
 export function isPentagon(id) {
   return wasm.isPentagon(id);
 }

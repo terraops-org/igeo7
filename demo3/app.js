@@ -1,4 +1,4 @@
-import { initDggs, zoneFromGeo, zoneFromText, zoneFromHex, cellInfo, neighborsOf, centroidOf, hexId, areaOf } from "../demo/dggs.js";
+import { initDggs, zoneFromGeo, zoneFromText, zoneFromHex, cellInfo, neighborsOf, childrenOf, centroidOf, hexId, areaOf } from "../demo/dggs.js";
 import { createGlobeRenderer } from "./renderer-globe.js";
 import { createFlatRenderer } from "./renderer-flat.js";
 import { createAddressBar } from "./address-bar.js";
@@ -24,7 +24,7 @@ const PRESETS = [
 
 await initDggs();
 
-const state = { res: 0, selectedId: null, mode: "globe" };
+const state = { res: 0, selectedId: null, mode: "globe", childrenShown: false };
 const globe = createGlobeRenderer("globe");
 const flat = createFlatRenderer("flat");
 const active = () => (state.mode === "globe" ? globe : flat);
@@ -65,6 +65,15 @@ function showPanel(id) {
   document.getElementById("p-centroid").textContent = `${c[0].toFixed(3)}, ${c[1].toFixed(3)}`;
 }
 
+// Reset the children toggle whenever the selection changes (selectCell already
+// cleared the rendered children layer).
+function resetChildrenButton(id) {
+  state.childrenShown = false;
+  const btn = document.getElementById("kids-btn");
+  btn.disabled = false;
+  btn.textContent = `Show ${childrenOf(id).length}`;
+}
+
 function select(id, fly) {
   state.selectedId = id;
   state.res = cellInfo(id).resolution;
@@ -74,12 +83,29 @@ function select(id, fly) {
   active().setResolution(state.res);
   active().selectCell(id, fly);
   showPanel(id);
+  resetChildrenButton(id);
   addressBar.update(id);
   writeHash(id);
   const c = centroidOf(id);
   document.getElementById("lat").value = c[0].toFixed(4);
   document.getElementById("lon").value = c[1].toFixed(4);
 }
+
+// Toggle the 7 (or 6 for pentagons) children of the selected cell on the map.
+document.getElementById("kids-btn").addEventListener("click", () => {
+  if (!state.selectedId) return;
+  const btn = document.getElementById("kids-btn");
+  if (state.childrenShown) {
+    active().clearChildren();
+    state.childrenShown = false;
+    btn.textContent = `Show ${childrenOf(state.selectedId).length}`;
+  } else {
+    const kids = childrenOf(state.selectedId);
+    active().showChildren(kids);
+    state.childrenShown = true;
+    btn.textContent = `Hide ${kids.length}`;
+  }
+});
 
 globe.onPick((id) => select(id, false));
 flat.onPick((id) => select(id, false));
@@ -92,7 +118,10 @@ function setMode(mode) {
   globe.setVisible(mode === "globe");
   flat.setVisible(mode === "flat");
   active().setResolution(state.res);
-  if (state.selectedId) active().selectCell(state.selectedId, false);
+  if (state.selectedId) {
+    active().selectCell(state.selectedId, false);
+    if (state.childrenShown) active().showChildren(childrenOf(state.selectedId));
+  }
   document.getElementById("hint").innerHTML =
     (mode === "globe" ? "Drag to orbit · scroll to zoom · " : "Drag to pan · scroll to zoom · ") +
     "<b>click a cell</b>";

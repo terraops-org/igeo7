@@ -1,4 +1,6 @@
 import { globalCellIds, bboxCellIds, cellsGeoJSONFromIds, neighborsOf, centroidOf } from "../demo/dggs.js";
+// Children are drawn green to read as a one-level-finer drill-down, distinct
+// from the yellow neighbour ring and the orange selection.
 
 const CELL_CAP = 4000;
 const EMPTY = { type: "FeatureCollection", features: [] };
@@ -26,14 +28,18 @@ export function createFlatRenderer(containerId) {
     center: [-9.14, 38.72],
     zoom: 2,
   });
+  window.flatMapDbg = map; // debug handle (mirrors globe's window.globeViewer)
 
   map.on("load", () => {
     map.addSource("cells", { type: "geojson", data: EMPTY });
     map.addSource("sel", { type: "geojson", data: EMPTY });
     map.addSource("nbr", { type: "geojson", data: EMPTY });
+    map.addSource("child", { type: "geojson", data: EMPTY });
     map.addLayer({ id: "cells-fill", type: "fill", source: "cells", paint: { "fill-color": "#3b82f6", "fill-opacity": 0.1 } });
     map.addLayer({ id: "cells-line", type: "line", source: "cells", paint: { "line-color": "#93c5fd", "line-width": 1 } });
     map.addLayer({ id: "nbr-fill", type: "fill", source: "nbr", paint: { "fill-color": "#facc15", "fill-opacity": 0.35 } });
+    map.addLayer({ id: "child-fill", type: "fill", source: "child", paint: { "fill-color": "#22c55e", "fill-opacity": 0.4 } });
+    map.addLayer({ id: "child-line", type: "line", source: "child", paint: { "line-color": "#86efac", "line-width": 2 } });
     map.addLayer({ id: "sel-fill", type: "fill", source: "sel", paint: { "fill-color": "#f97316", "fill-opacity": 0.55 } });
     map.addLayer({ id: "sel-line", type: "line", source: "sel", paint: { "line-color": "#fb923c", "line-width": 2.5 } });
     map.on("moveend", draw);
@@ -91,15 +97,23 @@ export function createFlatRenderer(containerId) {
       selectedId = id;
       map.getSource("sel") && map.getSource("sel").setData(cellsGeoJSONFromIds([id]));
       map.getSource("nbr") && map.getSource("nbr").setData(cellsGeoJSONFromIds(neighborsOf(id)));
+      map.getSource("child") && map.getSource("child").setData(EMPTY);
       if (fly) {
         const c = centroidOf(id); // [lat, lon]
         map.flyTo({ center: [c[1], c[0]], zoom: zoomForRes(res) });
       }
     },
+    showChildren(ids) {
+      map.getSource("child") && map.getSource("child").setData(cellsGeoJSONFromIds(ids));
+    },
+    clearChildren() {
+      map.getSource("child") && map.getSource("child").setData(EMPTY);
+    },
     clearSelection() {
       selectedId = null;
       map.getSource("sel") && map.getSource("sel").setData(EMPTY);
       map.getSource("nbr") && map.getSource("nbr").setData(EMPTY);
+      map.getSource("child") && map.getSource("child").setData(EMPTY);
     },
     onPick(cb) {
       pickCb = cb;
